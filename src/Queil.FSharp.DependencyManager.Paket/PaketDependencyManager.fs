@@ -34,20 +34,24 @@ type ResolveDependenciesResult
     member _.Roots = roots
 
 type Configuration =
-    { IsDefault: bool
-      Verbose: bool
-      RootScriptFilePath: string option
-      OutputRootDir: string
-      ScriptOutputRootDir: string option
-      ScriptOutputVersionDir: string option }
+    {
+        IsDefault: bool
+        Verbose: bool
+        RootScriptFilePath: string option
+        OutputRootDir: string
+        ScriptOutputRootDir: string option
+        ScriptOutputVersionDir: string option
+    }
 
     static member Default =
-        { IsDefault = true
-          RootScriptFilePath = None
-          Verbose = false
-          OutputRootDir = Path.Combine(Path.GetTempPath(), ".fsch")
-          ScriptOutputRootDir = None
-          ScriptOutputVersionDir = None }
+        {
+            IsDefault = true
+            RootScriptFilePath = None
+            Verbose = false
+            OutputRootDir = Path.Combine(Path.GetTempPath(), ".fsch")
+            ScriptOutputRootDir = None
+            ScriptOutputVersionDir = None
+        }
 
 module Configure =
 
@@ -83,10 +87,15 @@ module internal ScriptGrouping =
 
     let scriptGroupName (script: string) =
         let name =
-            (Path.GetFileNameWithoutExtension(script) |> Option.ofObj |> Option.defaultValue "")
+            (Path.GetFileNameWithoutExtension(script)
+             |> Option.ofObj
+             |> Option.defaultValue "")
                 .Replace(".", "_")
                 .Replace("-", "_")
-        let dirHash = Hash.shortHash (Path.GetDirectoryName(script) |> Option.ofObj |> Option.defaultValue "")
+
+        let dirHash =
+            Hash.shortHash (Path.GetDirectoryName(script) |> Option.ofObj |> Option.defaultValue "")
+
         $"{name}_{dirHash}"
 
     let groupLines
@@ -101,8 +110,7 @@ module internal ScriptGrouping =
             |> Array.map _.Trim()
             |> Array.map preProcess)
         |> Seq.groupBy fst
-        |> Seq.map (fun (script, lines) ->
-            script, lines |> Seq.collect snd |> Seq.distinct |> Seq.toArray)
+        |> Seq.map (fun (script, lines) -> script, lines |> Seq.collect snd |> Seq.distinct |> Seq.toArray)
         |> Seq.toArray
 
 
@@ -157,9 +165,11 @@ type PaketDependencyManager(outputDirectory: string option, useResultsCache: boo
                 let content =
                     String.concat
                         "|"
-                        [| yield! packageManagerTextLines |> Seq.map (fun (a, b) -> $"{a.Trim()}{b.Trim()}")
-                           tfm
-                           rid |]
+                        [|
+                            yield! packageManagerTextLines |> Seq.map (fun (a, b) -> $"{a.Trim()}{b.Trim()}")
+                            tfm
+                            rid
+                        |]
 
                 Hash.sha256 content |> Hash.short
 
@@ -249,33 +259,36 @@ type PaketDependencyManager(outputDirectory: string option, useResultsCache: boo
                 let scriptGroups =
                     match grouped with
                     | [| (_, lines) |] ->
-                        let newLines =
-                            lines |> Array.filter (fun s -> df.Lines |> Seq.contains s |> not)
+                        let newLines = lines |> Array.filter (fun s -> df.Lines |> Seq.contains s |> not)
+
                         try
                             DependenciesFileParser.parseDependenciesFile "tmp" true newLines |> ignore
                             File.AppendAllLines(deps.DependenciesFile, newLines)
                         with _ ->
                             log $"Failed to parse new lines: %A{newLines}"
                             reraise ()
+
                         [| "Main" |]
                     | multiple ->
                         let allNewLines = ResizeArray<string>()
                         let groupNames = ResizeArray<string>()
+
                         for script, lines in multiple do
                             let groupName = ScriptGrouping.scriptGroupName script
                             groupNames.Add groupName
                             log $"Creating group '{groupName}' for script '{script}'"
 
-                            let githubLines, nugetLines =
-                                lines |> Array.partition _.Contains("group gh_")
+                            let githubLines, nugetLines = lines |> Array.partition _.Contains("group gh_")
 
                             allNewLines.Add $"group {groupName}"
                             allNewLines.Add "    source https://api.nuget.org/v3/index.json"
+
                             for line in nugetLines do
                                 if line.StartsWith("nuget ") then
                                     allNewLines.Add $"    {line}"
                                 else
                                     allNewLines.Add line
+
                             allNewLines.Add ""
 
                             for line in githubLines do
@@ -284,12 +297,14 @@ type PaketDependencyManager(outputDirectory: string option, useResultsCache: boo
                         let newLines =
                             allNewLines.ToArray()
                             |> Array.filter (fun s -> df.Lines |> Seq.contains s |> not)
+
                         try
                             DependenciesFileParser.parseDependenciesFile "tmp" true newLines |> ignore
                             File.AppendAllLines(deps.DependenciesFile, newLines)
                         with _ ->
                             log $"Failed to parse new lines: %A{newLines}"
                             reraise ()
+
                         groupNames.ToArray()
 
                 deps.Install false
@@ -311,11 +326,13 @@ type PaketDependencyManager(outputDirectory: string option, useResultsCache: boo
                         match data with
                         | Some d ->
                             d.Save(DirectoryInfo workDir)
+
                             let path =
                                 if groupName = "Main" then
                                     PaketPaths.loadingScriptsDir workDir tfm scriptExt
                                 else
                                     PaketPaths.loadingScriptsDirForGroup workDir tfm scriptExt groupName
+
                             Rids.rewriteRuntimeRefs path runtimeIdentifier log
                             Some path
                         | None ->
@@ -326,11 +343,13 @@ type PaketDependencyManager(outputDirectory: string option, useResultsCache: boo
                 let paketFilesDir = Path.Combine(workDir, Constants.PaketFilesFolderName)
 
                 let roots =
-                    [ paketFilesDir
-                      yield!
-                          deps.GetDependenciesFile().Groups.Keys
-                          |> Seq.filter ((<>) (GroupName "Main"))
-                          |> Seq.map (fun g -> Path.Combine(paketFilesDir, g.Name)) ]
+                    [
+                        paketFilesDir
+                        yield!
+                            deps.GetDependenciesFile().Groups.Keys
+                            |> Seq.filter ((<>) (GroupName "Main"))
+                            |> Seq.map (fun g -> Path.Combine(paketFilesDir, g.Name))
+                    ]
 
                 ResolveDependenciesResult(true, [||], [||], [], loadingScriptsPaths, roots)
 

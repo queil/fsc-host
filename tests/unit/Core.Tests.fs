@@ -9,83 +9,86 @@ open System.IO
 let tests =
     testList
         "Core"
-        [ testAsync "Should be able to extract a list" {
-              let script =
-                  """
+        [
+            testAsync "Should be able to extract a list" {
+                let script =
+                    """
 namespace Test.Script
 
 module Countries =
   let myList = ["UK"; "Poland"; "France"]
 """
 
-              let! result =
-                  Common.invoke
-                  <| fun () ->
-                      Inline script
-                      |> CompilerHost.getMember Common.options (Member<string list>.Path "Test.Script.Countries.myList")
+                let! result =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember
+                            Common.options
+                            (Member<string list>.Path "Test.Script.Countries.myList")
 
 
-              "Lists should be equal" |> Expect.equal result [ "UK"; "Poland"; "France" ]
-          }
+                "Lists should be equal" |> Expect.equal result [ "UK"; "Poland"; "France" ]
+            }
 
-          testAsync "Should be able to invoke function value" {
-              let script =
-                  """
+            testAsync "Should be able to invoke function value" {
+                let script =
+                    """
 module Test.Script
 
 let myFuncOrig (name:string) = sprintf "Hello %s!" name
 let myFunc = myFuncOrig
 """
 
-              let! myFunc =
-                  Common.invoke
-                  <| fun () ->
-                      Inline script
-                      |> CompilerHost.getMember Common.options (Member<string -> string>.Path "Test.Script.myFunc")
+                let! myFunc =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember Common.options (Member<string -> string>.Path "Test.Script.myFunc")
 
 
-              let callResult = myFunc "TEST 109384"
+                let callResult = myFunc "TEST 109384"
 
-              "Unexpected call result" |> Expect.equal callResult "Hello TEST 109384!"
-          }
+                "Unexpected call result" |> Expect.equal callResult "Hello TEST 109384!"
+            }
 
-          testAsync "Should show the actual property type if it's invalid" {
-              let script =
-                  """
+            testAsync "Should show the actual property type if it's invalid" {
+                let script =
+                    """
 module Test.Script
 
 let myFuncOrig (name:string) = sprintf "Hello %s!" name
 let myFunc = myFuncOrig
 """
 
-              Expect.throwsAsyncC
-                  (fun () ->
-                      Common.invoke
-                      <| fun () ->
-                          async {
-                              let! _ =
-                                  Inline script
-                                  |> CompilerHost.getMember
-                                      Common.options
-                                      (Member<string -> int>.Path "Test.Script.myFunc")
+                Expect.throwsAsyncC
+                    (fun () ->
+                        Common.invoke
+                        <| fun () ->
+                            async {
+                                let! _ =
+                                    Inline script
+                                    |> CompilerHost.getMember
+                                        Common.options
+                                        (Member<string -> int>.Path "Test.Script.myFunc")
 
-                              return ()
-                          })
+                                return ()
+                            })
 
-                  (fun exn ->
-                      async {
-                          match exn with
-                          | ScriptMemberHasInvalidType(_, typ) ->
-                              "Expected type is not right"
-                              |> Expect.equal typ (typeof<string -> string>.ToString())
-                          | _ -> failtest "Should throw ScriptsPropertyHasInvalidType"
-                      })
-              |> ignore
-          }
+                    (fun exn ->
+                        async {
+                            match exn with
+                            | ScriptMemberHasInvalidType(_, typ) ->
+                                "Expected type is not right"
+                                |> Expect.equal typ (typeof<string -> string>.ToString())
+                            | _ -> failtest "Should throw ScriptsPropertyHasInvalidType"
+                        })
+                |> ignore
+            }
 
-          testAsync "Should be able to extract 2 porperties" {
-              let script =
-                  """
+            testAsync "Should be able to extract 2 porperties" {
+                let script =
+                    """
 namespace Test.Script
 
 module Countries =
@@ -93,23 +96,23 @@ module Countries =
   let myCount = myList |> List.length
 """
 
-              let! result =
-                  Common.invoke
-                  <| fun () ->
-                      Inline script
-                      |> CompilerHost.getMember2
-                          Common.options
-                          (Member<string list>.Path "Test.Script.Countries.myList")
-                          (Member<int>.Path "Test.Script.Countries.myCount")
+                let! result =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember2
+                            Common.options
+                            (Member<string list>.Path "Test.Script.Countries.myList")
+                            (Member<int>.Path "Test.Script.Countries.myCount")
 
 
 
-              "Lists should be equal" |> Expect.equal result ([ "UK"; "Poland"; "France" ], 3)
-          }
+                "Lists should be equal" |> Expect.equal result ([ "UK"; "Poland"; "France" ], 3)
+            }
 
-          testAsync "Should be able to extract 3 properties" {
-              let script =
-                  """
+            testAsync "Should be able to extract 3 properties" {
+                let script =
+                    """
 namespace Test.Script
 
 module Countries =
@@ -119,25 +122,25 @@ module Countries =
   
 """
 
-              let! result =
-                  Common.invoke
-                  <| fun () ->
-                      Inline script
-                      |> CompilerHost.getMember3
-                          Common.options
-                          (Member<string list>.Path "Test.Script.Countries.myList")
-                          (Member<int>.Path "Test.Script.Countries.myCount")
-                          (Member<float>.Path "Test.Script.Countries.myFloat")
+                let! result =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember3
+                            Common.options
+                            (Member<string list>.Path "Test.Script.Countries.myList")
+                            (Member<int>.Path "Test.Script.Countries.myCount")
+                            (Member<float>.Path "Test.Script.Countries.myFloat")
 
 
 
-              "Lists should be equal"
-              |> Expect.equal result ([ "UK"; "Poland"; "France" ], 3, 44.44)
-          }
+                "Lists should be equal"
+                |> Expect.equal result ([ "UK"; "Poland"; "France" ], 3, 44.44)
+            }
 
-          testAsync "Should be able to extract 4 properties" {
-              let script =
-                  """
+            testAsync "Should be able to extract 4 properties" {
+                let script =
+                    """
 namespace Test.Script
 
 module Countries =
@@ -148,55 +151,55 @@ module Countries =
   
 """
 
-              let! result =
-                  Common.invoke
-                  <| fun () ->
-                      Inline script
-                      |> CompilerHost.getMember4
-                          Common.options
-                          (Member<string list>.Path "Test.Script.Countries.myList")
-                          (Member<int>.Path "Test.Script.Countries.myCount")
-                          (Member<float>.Path "Test.Script.Countries.myFloat")
-                          (Member<Map<string, int>>.Path "Test.Script.Countries.myMap")
+                let! result =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember4
+                            Common.options
+                            (Member<string list>.Path "Test.Script.Countries.myList")
+                            (Member<int>.Path "Test.Script.Countries.myCount")
+                            (Member<float>.Path "Test.Script.Countries.myFloat")
+                            (Member<Map<string, int>>.Path "Test.Script.Countries.myMap")
 
 
 
-              "Lists should be equal"
-              |> Expect.equal result ([ "UK"; "Poland"; "France" ], 3, 44.44, [ ("s", 1) ] |> Map.ofList)
-          }
+                "Lists should be equal"
+                |> Expect.equal result ([ "UK"; "Poland"; "France" ], 3, 44.44, [ ("s", 1) ] |> Map.ofList)
+            }
 
-          testAsync "Should not fail on warnings" {
-              let script =
-                  """System.DateTime.Now.ToString() |> printfn "%s"
+            testAsync "Should not fail on warnings" {
+                let script =
+                    """System.DateTime.Now.ToString() |> printfn "%s"
 """
 
-              let! _ =
-                  Common.invoke
-                  <| fun () -> Inline script |> CompilerHost.getAssembly Common.options
+                let! _ =
+                    Common.invoke
+                    <| fun () -> Inline script |> CompilerHost.getAssembly Common.options
 
-              return ()
-          }
+                return ()
+            }
 
-          testAsync "Should fail on errors" {
-              let script =
-                  """let 9999
+            testAsync "Should fail on errors" {
+                let script =
+                    """let 9999
 """
 
-              do!
-                  "Should throw compilation error"
-                  |> Expect.throwsAsync (fun () ->
-                      async {
-                          let! _ =
-                              Common.invoke
-                              <| fun () -> Inline script |> CompilerHost.getAssembly Common.options
+                do!
+                    "Should throw compilation error"
+                    |> Expect.throwsAsync (fun () ->
+                        async {
+                            let! _ =
+                                Common.invoke
+                                <| fun () -> Inline script |> CompilerHost.getAssembly Common.options
 
-                          return ()
-                      })
-          }
+                            return ()
+                        })
+            }
 
-          testAsync "Should load assembly ID:2" {
-              let script =
-                  """
+            testAsync "Should load assembly ID:2" {
+                let script =
+                    """
 module Test.Script
 
 #r "nuget: JsonPatch.Net, 1.1.0"
@@ -204,35 +207,35 @@ module Test.Script
 let myFunc () = Json.Pointer.JsonPointer.Parse("/some").ToString()
 """
 
-              let! myFunc =
-                  Common.invoke
-                  <| fun () ->
-                      async {
-                          let! r =
-                              Inline script
-                              |>
+                let! myFunc =
+                    Common.invoke
+                    <| fun () ->
+                        async {
+                            let! r =
+                                Inline script
+                                |>
 
-                              CompilerHost.getAssembly Common.options
+                                CompilerHost.getAssembly Common.options
 
-                          return r.Assembly.Value |> Member.get<unit -> string> "Test.Script.myFunc"
-                      }
+                            return r.Assembly.Value |> Member.get<unit -> string> "Test.Script.myFunc"
+                        }
 
-              "Value should match" |> Expect.equal (myFunc ()) "/some"
-          }
+                "Value should match" |> Expect.equal (myFunc ()) "/some"
+            }
 
-          testAsync "Should correctly load dlls via r ID:94723" {
+            testAsync "Should correctly load dlls via r ID:94723" {
 
-              let tmpPath = ensureTempPath ()
+                let tmpPath = ensureTempPath ()
 
-              System.IO.File.Copy(
-                  $"{FileInfo(System.Reflection.Assembly.GetExecutingAssembly().Location).DirectoryName}/Queil.FSharp.FscHost.dll",
-                  $"{tmpPath}/Queil.FSharp.FscHost.dll"
-              )
+                System.IO.File.Copy(
+                    $"{FileInfo(System.Reflection.Assembly.GetExecutingAssembly().Location).DirectoryName}/Queil.FSharp.FscHost.dll",
+                    $"{tmpPath}/Queil.FSharp.FscHost.dll"
+                )
 
-              let fullScriptPath = $"{tmpPath}/94723.fsx"
+                let fullScriptPath = $"{tmpPath}/94723.fsx"
 
-              let scriptBody =
-                  """
+                let scriptBody =
+                    """
 module Test.Script
 
 #r "./Queil.FSharp.FscHost.dll"
@@ -242,33 +245,35 @@ open Queil.FSharp.FscHost
 let myFunc () = Inline "test" |> string
 """
 
-              System.IO.File.WriteAllText(fullScriptPath, scriptBody)
+                System.IO.File.WriteAllText(fullScriptPath, scriptBody)
 
-              let! myFunc =
-                  Common.invoke
-                  <| fun () ->
-                      async {
-                          let! r =
-                              Queil.FSharp.FscHost.File fullScriptPath
-                              |>
+                let! myFunc =
+                    Common.invoke
+                    <| fun () ->
+                        async {
+                            let! r =
+                                Queil.FSharp.FscHost.File fullScriptPath
+                                |>
 
-                              CompilerHost.getAssembly
-                                  { Common.options with
-                                      UseCache = false
-                                      Compiler =
-                                          { Common.options.Compiler with
-                                              IncludeHostEntryAssembly = false } }
+                                CompilerHost.getAssembly
+                                    { Common.options with
+                                        UseCache = false
+                                        Compiler =
+                                            { Common.options.Compiler with
+                                                IncludeHostEntryAssembly = false
+                                            }
+                                    }
 
-                          return r.Assembly.Value |> Member.get<unit -> string> "Test.Script.myFunc"
+                            return r.Assembly.Value |> Member.get<unit -> string> "Test.Script.myFunc"
 
-                      }
+                        }
 
-              "Value should match" |> Expect.equal (myFunc ()) @"Inline ""test"""
-          }
+                "Value should match" |> Expect.equal (myFunc ()) @"Inline ""test"""
+            }
 
-          testAsync "Should pass defined symbols" {
-              let script =
-                  """module Test.Script
+            testAsync "Should pass defined symbols" {
+                let script =
+                    """module Test.Script
 #if MY_SYMBOL
 let export = "WORKED"
 #else
@@ -276,28 +281,30 @@ let export = "NOT_WORKED"
 #endif
       """
 
-              let opts =
-                  { Common.options with
-                      Compiler =
-                          { Common.options.Compiler with
-                              Symbols = [ "MY_SYMBOL" ] } }
+                let opts =
+                    { Common.options with
+                        Compiler =
+                            { Common.options.Compiler with
+                                Symbols = [ "MY_SYMBOL" ]
+                            }
+                    }
 
-              do!
-                  Common.invoke
-                  <| fun () ->
-                      async {
-                          let! r = Inline script |> CompilerHost.getAssembly opts
+                do!
+                    Common.invoke
+                    <| fun () ->
+                        async {
+                            let! r = Inline script |> CompilerHost.getAssembly opts
 
-                          let value = r.Assembly.Value |> Member.get<string> "Test.Script.export"
+                            let value = r.Assembly.Value |> Member.get<string> "Test.Script.export"
 
-                          "Value should match" |> Expect.equal value "WORKED"
-                      }
+                            "Value should match" |> Expect.equal value "WORKED"
+                        }
 
-          }
+            }
 
-          testAsync "Should be able to Common.invoke func" {
-              let script =
-                  """
+            testAsync "Should be able to Common.invoke func" {
+                let script =
+                    """
 namespace Test.Script
 
 module Func =
@@ -312,27 +319,28 @@ module Func =
 
 """
 
-              let! resultFunc, sideEffect =
-                  Common.invoke
-                  <| fun () ->
-                      Inline script
-                      |> CompilerHost.getMember2
-                          Common.options
-                          (Member<float * int -> string -> int -> unit option -> string>.Path "Test.Script.Func.myFunc")
-                          (Member<unit -> unit>.Path "Test.Script.Func.sideEffect")
+                let! resultFunc, sideEffect =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember2
+                            Common.options
+                            (Member<float * int -> string -> int -> unit option -> string>.Path
+                                "Test.Script.Func.myFunc")
+                            (Member<unit -> unit>.Path "Test.Script.Func.sideEffect")
 
 
-              let result = resultFunc (2.0, 8) "expected" 451 (Some())
-              let msg = Expect.throwsC (fun () -> sideEffect ()) (fun exn -> exn.Message)
-              "Unexpected exception message" |> Expect.equal msg "THAT WORKED"
+                let result = resultFunc (2.0, 8) "expected" 451 (Some())
+                let msg = Expect.throwsC (fun () -> sideEffect ()) (fun exn -> exn.Message)
+                "Unexpected exception message" |> Expect.equal msg "THAT WORKED"
 
-              "Lists should be equal"
-              |> Expect.equal result "tuple2: (2.000000, 8) - text: expected - number: 451 - unit option: Some ()"
-          }
+                "Lists should be equal"
+                |> Expect.equal result "tuple2: (2.000000, 8) - text: expected - number: 451 - unit option: Some ()"
+            }
 
-          testAsync "Should handle two decomposed tuples in func" {
-              let script =
-                  """
+            testAsync "Should handle two decomposed tuples in func" {
+                let script =
+                    """
 namespace Test.Script
 
 module Func =
@@ -345,24 +353,25 @@ module Func =
 
 """
 
-              let! resultFunc =
-                  Common.invoke
-                  <| fun () ->
-                      Inline script
-                      |> CompilerHost.getMember
-                          Common.options
-                          (Member<float * int -> (_ -> string) * (string -> _) -> string>.Path "Test.Script.Func.myFunc")
+                let! resultFunc =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember
+                            Common.options
+                            (Member<float * int -> (_ -> string) * (string -> _) -> string>.Path
+                                "Test.Script.Func.myFunc")
 
-              //this tests fails when the unit in fun () -> "test" is replaced by fun x -> "test"
-              let result = resultFunc (2.0, 8) ((fun () -> "test"), (fun _ -> ()))
+                //this tests fails when the unit in fun () -> "test" is replaced by fun x -> "test"
+                let result = resultFunc (2.0, 8) ((fun () -> "test"), (fun _ -> ()))
 
-              "Lists should be equal"
-              |> Expect.equal result "tuple1: (2.000000, 8) - tuple2: (test, ())"
-          }
+                "Lists should be equal"
+                |> Expect.equal result "tuple1: (2.000000, 8) - tuple2: (test, ())"
+            }
 
-          testAsync "Should handle non-decomposed tuples in func" {
-              let script =
-                  """
+            testAsync "Should handle non-decomposed tuples in func" {
+                let script =
+                    """
 namespace Test.Script
 
 module Func =
@@ -370,21 +379,21 @@ module Func =
 
 """
 
-              let! resultFunc =
-                  Common.invoke
-                  <| fun () ->
-                      Inline script
-                      |> CompilerHost.getMember Common.options (Member<_ -> string>.Path "Test.Script.Func.myFunc")
+                let! resultFunc =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember Common.options (Member<_ -> string>.Path "Test.Script.Func.myFunc")
 
 
-              let result = resultFunc (2.0, 8)
+                let result = resultFunc (2.0, 8)
 
-              "Values should be equal" |> Expect.equal result "Generic: (2.0, 8)"
-          }
+                "Values should be equal" |> Expect.equal result "Generic: (2.0, 8)"
+            }
 
-          testAsync "Should handle fully generic method with tuples in func" {
-              let script =
-                  """
+            testAsync "Should handle fully generic method with tuples in func" {
+                let script =
+                    """
 namespace Test.Script
 
 module Func =
@@ -392,16 +401,17 @@ module Func =
 
 """
 
-              let! resultFunc =
-                  Common.invoke
-                  <| fun () ->
-                      Inline script
-                      |> CompilerHost.getMember
-                          Common.options
-                          (Member<_ -> (_ -> _) -> _>.Path "Test.Script.Func.myFunc")
+                let! resultFunc =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember
+                            Common.options
+                            (Member<_ -> (_ -> _) -> _>.Path "Test.Script.Func.myFunc")
 
 
-              let result = resultFunc (2.0, 8) <| fun (a, b) -> $"Generic: (%f{a}, %i{b})"
+                let result = resultFunc (2.0, 8) <| fun (a, b) -> $"Generic: (%f{a}, %i{b})"
 
-              "Values should be equal" |> Expect.equal result "Generic: (2.000000, 8)"
-          } ]
+                "Values should be equal" |> Expect.equal result "Generic: (2.000000, 8)"
+            }
+        ]

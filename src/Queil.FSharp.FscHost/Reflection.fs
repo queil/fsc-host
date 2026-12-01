@@ -20,16 +20,20 @@ module internal Reflection =
         | _ -> None
 
     type State =
-        { Vars: Var list
-          Index: int
-          TupleVar: Var option
-          GenericParams: Dictionary<Type, Type> }
+        {
+            Vars: Var list
+            Index: int
+            TupleVar: Var option
+            GenericParams: Dictionary<Type, Type>
+        }
 
         static member Empty =
-            { Vars = []
-              Index = 0
-              TupleVar = None
-              GenericParams = Dictionary<Type, Type>() }
+            {
+                Vars = []
+                Index = 0
+                TupleVar = None
+                GenericParams = Dictionary<Type, Type>()
+            }
 
     /// Converts a MethodInfo to Expr. Expr can be further compiled, cast to a statically-known type, and invoked.
     let toExpr (funcType: Type) (methodInfo: MethodInfo) : Expr =
@@ -79,7 +83,8 @@ module internal Reflection =
                             { s with
                                 Vars = v :: s.Vars
                                 Index = s.Index + 1
-                                TupleVar = Some tv }
+                                TupleVar = Some tv
+                            }
                     )
 
                 match s.TupleVar with

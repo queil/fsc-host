@@ -6,16 +6,20 @@ open System
 module Plugin =
 
     type PluginOptions =
-        { script: Script
-          dir: string
-          bindingName: string
-          options: Options }
+        {
+            script: Script
+            dir: string
+            bindingName: string
+            options: Options
+        }
 
         static member internal Default: PluginOptions =
-            { script = File "plugin.fsx"
-              bindingName = "plugin"
-              dir = "plugins/default"
-              options = Options.Default }
+            {
+                script = File "plugin.fsx"
+                bindingName = "plugin"
+                dir = "plugins/default"
+                options = Options.Default
+            }
 
     type CommonBuilder(state: PluginOptions) =
         member x.State = state
@@ -57,7 +61,8 @@ module Plugin =
         member _.Cache(state: CommonBuilder, useCache: bool) =
             let options =
                 { state.State.options with
-                    UseCache = useCache }
+                    UseCache = useCache
+                }
 
             CommonBuilder { state.State with options = options }
 
@@ -66,7 +71,8 @@ module Plugin =
         member _.OutputDir(state: CommonBuilder, outputDir: string) =
             let options =
                 { state.State.options with
-                    OutputDir = outputDir }
+                    OutputDir = outputDir
+                }
 
             CommonBuilder { state.State with options = options }
 
@@ -75,7 +81,8 @@ module Plugin =
         member _.Log(state: CommonBuilder, logFun: string -> unit) =
             let options =
                 { state.State.options with
-                    Logger = Some logFun }
+                    Logger = Some logFun
+                }
 
             CommonBuilder { state.State with options = options }
 
@@ -91,7 +98,8 @@ module Plugin =
 
             let options =
                 { state.State.options with
-                    Compiler = compiler }
+                    Compiler = compiler
+                }
 
             CommonBuilder { state.State with options = options }
 
@@ -110,7 +118,8 @@ module Plugin =
         member _.Body(state: Plugin<'a>, script: string) =
             BodyBuilder
                 { state.State with
-                    script = Inline script }
+                    script = Inline script
+                }
 
         /// Loads a plugin with default configuration.
         /// It expects ./plugins/default/plugin.fsx with 'let plugin = ... ' binding matching the

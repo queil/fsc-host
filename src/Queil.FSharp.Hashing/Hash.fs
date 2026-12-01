@@ -7,8 +7,10 @@ open System.Security.Cryptography
 open System.Threading
 
 type FileHash =
-    { PathHash: string
-      ContentHash: string }
+    {
+        PathHash: string
+        ContentHash: string
+    }
 
     member x.HashedScriptDir(rootDir: string) = Path.Combine(rootDir, x.PathHash)
 
@@ -45,7 +47,9 @@ module Hash =
     let shortHash = sha256 >> short
 
     let fileHash (path: string) (contentHash: string option) =
-        { PathHash = path |> shortHash
-          ContentHash =
-            contentHash
-            |> Option.defaultWith (fun () -> path |> File.ReadAllText |> shortHash) }
+        {
+            PathHash = path |> shortHash
+            ContentHash =
+                contentHash
+                |> Option.defaultWith (fun () -> path |> File.ReadAllText |> shortHash)
+        }

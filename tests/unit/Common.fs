@@ -16,7 +16,8 @@ module Common =
         { Options.Default with
             UseCache = true
             OutputDir = "/tmp/.fsch-tests"
-            Logger = Some(printfn "%s") }
+            Logger = Some(printfn "%s")
+        }
 
     let invoke<'a> (func: unit -> 'a) : 'a =
         try

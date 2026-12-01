@@ -28,56 +28,68 @@ type Script =
 type Member<'a> = Path of string
 
 type CompilerOptions =
-    { Args: string -> string list -> CompilerOptions -> string list
-      IncludeHostEntryAssembly: bool
-      LangVersion: string option
-      Target: string
-      TargetProfile: string
-      WarningLevel: int
-      Symbols: string list
-      Standalone: bool }
+    {
+        Args: string -> string list -> CompilerOptions -> string list
+        IncludeHostEntryAssembly: bool
+        LangVersion: string option
+        Target: string
+        TargetProfile: string
+        WarningLevel: int
+        Symbols: string list
+        Standalone: bool
+    }
 
     static member Default =
-        { Args =
-            fun scriptPath refs opts ->
-                [ "-a"
-                  scriptPath
-                  $"--targetprofile:%s{opts.TargetProfile}"
-                  $"--target:%s{opts.Target}"
-                  $"--warn:%i{opts.WarningLevel}"
-                  yield! refs
-                  match opts.IncludeHostEntryAssembly with
-                  | true -> $"-r:%s{Assembly.GetEntryAssembly().GetName().Name}"
-                  | _ -> ()
-                  match opts.LangVersion with
-                  | Some ver -> $"--langversion:%s{ver}"
-                  | _ -> ()
-                  for s in opts.Symbols do
-                      $"--define:%s{s}"
-                  match opts.Standalone with
-                  | true -> "--standalone"
-                  | _ -> () ]
-          IncludeHostEntryAssembly = true
-          LangVersion = None
-          Target = "library"
-          TargetProfile = "netcore"
-          WarningLevel = 3
-          Symbols = []
-          Standalone = false }
+        {
+            Args =
+                fun scriptPath refs opts ->
+                    [
+                        "-a"
+                        scriptPath
+                        $"--targetprofile:%s{opts.TargetProfile}"
+                        $"--target:%s{opts.Target}"
+                        $"--warn:%i{opts.WarningLevel}"
+                        yield! refs
+                        match opts.IncludeHostEntryAssembly with
+                        | true -> $"-r:%s{Assembly.GetEntryAssembly().GetName().Name}"
+                        | _ -> ()
+                        match opts.LangVersion with
+                        | Some ver -> $"--langversion:%s{ver}"
+                        | _ -> ()
+                        for s in opts.Symbols do
+                            $"--define:%s{s}"
+                        match opts.Standalone with
+                        | true -> "--standalone"
+                        | _ -> ()
+                    ]
+            IncludeHostEntryAssembly = true
+            LangVersion = None
+            Target = "library"
+            TargetProfile = "netcore"
+            WarningLevel = 3
+            Symbols = []
+            Standalone = false
+        }
 
 type CompileOutput =
-    { AssemblyFilePath: string
-      Assembly: Lazy<Assembly> }
+    {
+        AssemblyFilePath: string
+        Assembly: Lazy<Assembly>
+    }
 
 type ScriptCache =
-    { References: string list
-      SourceFiles: string list
-      FilePath: string }
+    {
+        References: string list
+        SourceFiles: string list
+        FilePath: string
+    }
 
     static member Default =
-        { References = []
-          SourceFiles = []
-          FilePath = "" }
+        {
+            References = []
+            SourceFiles = []
+            FilePath = ""
+        }
 
     static member Load(path: string) =
         path
@@ -87,44 +99,54 @@ type ScriptCache =
                 match s.Split "#" |> Seq.toList with
                 | [ "n"; v ] ->
                     { x with
-                        References = v :: x.References }
+                        References = v :: x.References
+                    }
                 | [ "s"; v ] ->
                     { x with
-                        SourceFiles = v :: x.SourceFiles }
+                        SourceFiles = v :: x.SourceFiles
+                    }
                 | _ -> failwith $"Could not parse line: %s{s} in file: %s{path}")
             ScriptCache.Default
         |> fun x -> { x with FilePath = path }
 
     member cache.Save() =
-        [ yield! cache.SourceFiles |> Seq.map (fun v -> $"s#{v}")
-          yield! cache.References |> Seq.map (fun v -> $"n#{v}") ]
+        [
+            yield! cache.SourceFiles |> Seq.map (fun v -> $"s#{v}")
+            yield! cache.References |> Seq.map (fun v -> $"n#{v}")
+        ]
         |> Seq.sort
         |> fun lines -> File.WriteAllLines(cache.FilePath, lines)
 
 type ScriptContext =
-    { FilePath: string
-      Dir: string
-      OutputRootDir: string
-      OutputVersionDir: string
-      LockFilePath: string }
+    {
+        FilePath: string
+        Dir: string
+        OutputRootDir: string
+        OutputVersionDir: string
+        LockFilePath: string
+    }
 
 type Options =
-    { Compiler: CompilerOptions
-      UseCache: bool
-      OutputDir: string
-      Verbose: bool
-      Logger: (string -> unit) option
-      LogListTypes: bool
-      AutoLoadNugetReferences: bool }
+    {
+        Compiler: CompilerOptions
+        UseCache: bool
+        OutputDir: string
+        Verbose: bool
+        Logger: (string -> unit) option
+        LogListTypes: bool
+        AutoLoadNugetReferences: bool
+    }
 
     static member Default =
-        { Compiler = CompilerOptions.Default
-          UseCache = false
-          OutputDir = Path.Combine(Path.GetTempPath(), Const.FschDir)
-          Verbose = false
-          Logger = None
-          LogListTypes = false
-          AutoLoadNugetReferences = true }
+        {
+            Compiler = CompilerOptions.Default
+            UseCache = false
+            OutputDir = Path.Combine(Path.GetTempPath(), Const.FschDir)
+            Verbose = false
+            Logger = None
+            LogListTypes = false
+            AutoLoadNugetReferences = true
+        }
 
 [<RequireQualifiedAccess>]
 module CompilerHost =
@@ -147,12 +169,14 @@ module CompilerHost =
 
                     let scriptDir = Path.GetDirectoryName path
 
-                    { FilePath = path
-                      Dir = scriptDir
-                      OutputRootDir = hashes.HashedScriptDir outputRootDir
-                      OutputVersionDir = hashes.HashedScriptVersionDir outputRootDir
-                      LockFilePath =
-                        Path.Combine(Path.GetTempPath(), Const.FschDir, "lock", Hash.shortHash scriptDir + ".lock") }
+                    {
+                        FilePath = path
+                        Dir = scriptDir
+                        OutputRootDir = hashes.HashedScriptDir outputRootDir
+                        OutputVersionDir = hashes.HashedScriptVersionDir outputRootDir
+                        LockFilePath =
+                            Path.Combine(Path.GetTempPath(), Const.FschDir, "lock", Hash.shortHash scriptDir + ".lock")
+                    }
 
                 | Inline body ->
                     let shallowHash = body |> Hash.sha256 |> Hash.short
@@ -160,12 +184,14 @@ module CompilerHost =
                     let filePath = Path.Combine(scriptDir, Const.InlineFsx)
                     let hashes = (filePath, Some shallowHash) ||> Hash.fileHash
 
-                    { FilePath = filePath
-                      Dir = scriptDir
-                      OutputRootDir = hashes.HashedScriptDir outputRootDir
-                      OutputVersionDir = hashes.HashedScriptVersionDir outputRootDir
-                      LockFilePath =
-                        Path.Combine(Path.GetTempPath(), Const.FschDir, "lock", Hash.shortHash scriptDir + ".lock") }
+                    {
+                        FilePath = filePath
+                        Dir = scriptDir
+                        OutputRootDir = hashes.HashedScriptDir outputRootDir
+                        OutputVersionDir = hashes.HashedScriptVersionDir outputRootDir
+                        LockFilePath =
+                            Path.Combine(Path.GetTempPath(), Const.FschDir, "lock", Hash.shortHash scriptDir + ".lock")
+                    }
 
 
             let createInlineScriptFile (filePath: string) =
@@ -221,16 +247,18 @@ module CompilerHost =
                     null)
 
             let getCompileOutput dllPath =
-                { AssemblyFilePath = dllPath
-                  Assembly =
-                    Lazy<Assembly>(fun () ->
-                        if options.AutoLoadNugetReferences then
-                            metadata.References
-                            |> Seq.iter (fun path ->
-                                log $"Loading assembly: %s{path}"
-                                path |> asmLoadContext.LoadFromAssemblyPath |> ignore)
+                {
+                    AssemblyFilePath = dllPath
+                    Assembly =
+                        Lazy<Assembly>(fun () ->
+                            if options.AutoLoadNugetReferences then
+                                metadata.References
+                                |> Seq.iter (fun path ->
+                                    log $"Loading assembly: %s{path}"
+                                    path |> asmLoadContext.LoadFromAssemblyPath |> ignore)
 
-                        dllPath |> Path.GetFullPath |> asmLoadContext.LoadFromAssemblyPath) }
+                            dllPath |> Path.GetFullPath |> asmLoadContext.LoadFromAssemblyPath)
+                }
 
             async {
 
@@ -256,8 +284,10 @@ module CompilerHost =
                     let refs = metadata.References |> Seq.map (sprintf "-r:%s") |> Seq.toList
 
                     let compilerArgs =
-                        [ yield! options.Compiler.Args rootFilePath refs options.Compiler
-                          $"--out:{path}" ]
+                        [
+                            yield! options.Compiler.Args rootFilePath refs options.Compiler
+                            $"--out:{path}"
+                        ]
 
                     log (sprintf "Compiling with args: %s" (compilerArgs |> String.concat " "))
                     let! errors, _ = checker.Compile(compilerArgs |> List.toArray, "fsch-getAssembly")
@@ -317,13 +347,15 @@ module CompilerHost =
                     { new IDisposable with
                         member _.Dispose() =
                             fs.Dispose()
-                            File.Delete lockFilePath }
+                            File.Delete lockFilePath
+                    }
             | None ->
                 raise (TimeoutException $"Could not acquire lock on {lockFilePath} within {timeout}")
 
                 return
                     { new IDisposable with
-                        member _.Dispose() = () }
+                        member _.Dispose() = ()
+                    }
         }
 
 
@@ -354,7 +386,8 @@ module CompilerHost =
                     Verbose = options.Verbose
                     IsDefault = false
                     ScriptOutputRootDir = Some ctx.OutputRootDir
-                    ScriptOutputVersionDir = Some ctx.OutputVersionDir }
+                    ScriptOutputVersionDir = Some ctx.OutputVersionDir
+                }
 
             use! _lock = acquireLock ctx.LockFilePath (TimeSpan.FromMinutes 1.0) log lockContent
 
@@ -371,8 +404,10 @@ module CompilerHost =
                                     source,
                                     previewEnabled = true,
                                     otherFlags =
-                                        [| for s in options.Compiler.Symbols do
-                                               $"--define:%s{s}" |]
+                                        [|
+                                            for s in options.Compiler.Symbols do
+                                                $"--define:%s{s}"
+                                        |]
                                 )
 
                             match errors with
@@ -381,7 +416,8 @@ module CompilerHost =
                                     { ScriptCache.Default with
                                         FilePath = cacheDepsFilePath
                                         SourceFiles =
-                                            projOptions.SourceFiles |> Seq.except [ ctx.FilePath ] |> Seq.toList }
+                                            projOptions.SourceFiles |> Seq.except [ ctx.FilePath ] |> Seq.toList
+                                    }
 
                                 log "Source files:"
 
@@ -405,7 +441,8 @@ module CompilerHost =
                                                         | p when Path.IsPathRooted p -> p
                                                         | p -> Path.GetFullPath(Path.Combine(ctx.Dir, p)))
                                                     |> Seq.distinct
-                                                    |> Seq.toList }
+                                                    |> Seq.toList
+                                            }
                             | errors -> return Error errors
                         }
 
@@ -428,7 +465,8 @@ module CompilerHost =
                             ctx.FilePath
                             metadata
                             { options with
-                                OutputDir = ctx.OutputVersionDir }
+                                OutputDir = ctx.OutputVersionDir
+                            }
                 | Error errors ->
                     let errors = errors |> Seq.map string
                     return raise (ScriptParseError errors)

@@ -77,7 +77,8 @@ module OtherPlugin =
               "String should be 'test971'" |> Expect.equal result "test971"
           }
 
-          testAsync "File script (relative source dir, ID: 164)" {
+          testSequenced
+          <| testAsync "File script (relative source dir, ID: 164)" {
               let relativePath = Path.Combine(".fsch-override", Path.GetRandomFileName())
               let tmpDir = Path.Combine(Path.GetTempPath(), relativePath)
 

@@ -264,7 +264,8 @@ module CompilerHost =
 
                     match errors with
                     | xs when xs |> Array.exists (fun x -> x.Severity = FSharpDiagnosticSeverity.Error) ->
-                        raise (ScriptCompileError(errors |> Seq.map string))
+                        let errors = errors |> Seq.map string
+                        raise (ScriptCompileError errors)
                     | xs -> xs |> Seq.iter (string >> log)
 
                     let compileOutput = getCompileOutput outputDllName
@@ -428,7 +429,9 @@ module CompilerHost =
                             metadata
                             { options with
                                 OutputDir = ctx.OutputVersionDir }
-                | Error errors -> return raise (ScriptParseError(errors |> Seq.map string))
+                | Error errors ->
+                    let errors = errors |> Seq.map string
+                    return raise (ScriptParseError errors)
             finally
                 Directory.SetCurrentDirectory originalDir
         }

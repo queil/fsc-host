@@ -9,6 +9,7 @@ open FSharp.Compiler.Text
 open System
 open System.IO
 open System.Reflection
+open System.Runtime.InteropServices
 
 [<RequireQualifiedAccess>]
 module private Const =
@@ -17,6 +18,9 @@ module private Const =
 
     [<Literal>]
     let FschDeps = "fsch.deps"
+
+    [<Literal>]
+    let FschFrameworkRefs = "fsch.fxrefs"
 
     [<Literal>]
     let InlineFsx = "inline.fsx"
@@ -80,6 +84,7 @@ type CompileOutput =
 type ScriptCache =
     {
         References: string list
+        FrameworkReferences: string list
         SourceFiles: string list
         FilePath: string
     }
@@ -87,6 +92,7 @@ type ScriptCache =
     static member Default =
         {
             References = []
+            FrameworkReferences = []
             SourceFiles = []
             FilePath = ""
         }
@@ -107,7 +113,17 @@ type ScriptCache =
                     }
                 | _ -> failwith $"Could not parse line: %s{s} in file: %s{path}")
             ScriptCache.Default
-        |> fun x -> { x with FilePath = path }
+        |> fun x ->
+            let fxRefsPath = Path.Combine(Path.GetDirectoryName path, Const.FschFrameworkRefs)
+
+            { x with
+                FilePath = path
+                FrameworkReferences =
+                    if File.Exists fxRefsPath then
+                        File.ReadAllLines fxRefsPath |> Array.toList
+                    else
+                        []
+            }
 
     member cache.Save() =
         [
@@ -116,6 +132,13 @@ type ScriptCache =
         ]
         |> Seq.sort
         |> fun lines -> File.WriteAllLines(cache.FilePath, lines)
+
+        let fxRefsPath =
+            Path.Combine(Path.GetDirectoryName cache.FilePath, Const.FschFrameworkRefs)
+
+        match cache.FrameworkReferences with
+        | [] -> File.Delete fxRefsPath
+        | refs -> File.WriteAllLines(fxRefsPath, refs)
 
 type ScriptContext =
     {
@@ -154,6 +177,56 @@ module CompilerHost =
 
     module private Internals =
         let checker = FSharpChecker.Create(parallelReferenceResolution = true)
+
+        let hostSdkDir =
+            lazy
+                (try
+                    let runtimeDir = RuntimeEnvironment.GetRuntimeDirectory()
+                    let dotnetRoot = Path.GetFullPath(Path.Combine(runtimeDir, "..", "..", ".."))
+                    let sdkRoot = Path.Combine(dotnetRoot, "sdk")
+
+                    if not (Directory.Exists sdkRoot) then
+                        None
+                    else
+                        Directory.GetDirectories sdkRoot
+                        |> Array.choose (fun dir ->
+                            let name = Path.GetFileName dir
+
+                            let release, isRelease =
+                                match name.Split('-', 2) with
+                                | [| v; _ |] -> v, false
+                                | _ -> name, true
+
+                            match Version.TryParse release with
+                            | true, v when
+                                v.Major = Environment.Version.Major
+                                && File.Exists(Path.Combine(dir, "Microsoft.NETCoreSdk.BundledVersions.props"))
+                                ->
+                                Some((v, isRelease), dir)
+                            | _ -> None)
+                        |> Array.sortByDescending fst
+                        |> Array.tryHead
+                        |> Option.map snd
+                 with _ ->
+                     None)
+
+        let frameworkReferences (projOptions: FSharpProjectOptions) =
+            let refs =
+                projOptions.OtherOptions
+                |> Array.choose (fun o -> if o.StartsWith "-r:" then Some o[3..] else None)
+
+            let refPackDir =
+                refs
+                |> Array.tryFind (fun r -> Path.GetFileName r = "System.Runtime.dll")
+                |> Option.map Path.GetDirectoryName
+
+            let fsharpCore =
+                refs |> Array.tryFind (fun r -> Path.GetFileName r = "FSharp.Core.dll")
+
+            match refPackDir, fsharpCore with
+            | Some dir, Some fsharpCore when projOptions.OtherOptions |> Array.contains "--noframework" ->
+                [ yield! Directory.GetFiles(dir, "*.dll") |> Array.sort; fsharpCore ]
+            | _ -> []
 
         let ensureScriptFile (outputRootDir: string) (script: Script) =
             let getScriptFilePath =
@@ -281,7 +354,12 @@ module CompilerHost =
 
                 | path ->
 
-                    let refs = metadata.References |> Seq.map (sprintf "-r:%s") |> Seq.toList
+                    let refs =
+                        [
+                            if not metadata.FrameworkReferences.IsEmpty then
+                                "--noframework"
+                            yield! metadata.FrameworkReferences @ metadata.References |> Seq.map (sprintf "-r:%s")
+                        ]
 
                     let compilerArgs =
                         [
@@ -398,11 +476,18 @@ module CompilerHost =
                         async {
                             let source = File.ReadAllText ctx.FilePath |> SourceText.ofString
 
+                            let sdkDir = hostSdkDir.Value
+
+                            match sdkDir with
+                            | Some dir -> log $"SDK dir: %s{dir}"
+                            | None -> log "SDK dir: default"
+
                             let! projOptions, errors =
                                 checker.GetProjectOptionsFromScript(
                                     ctx.FilePath,
                                     source,
                                     previewEnabled = true,
+                                    ?sdkDirOverride = sdkDir,
                                     otherFlags =
                                         [|
                                             for s in options.Compiler.Symbols do
@@ -415,6 +500,10 @@ module CompilerHost =
                                 let metadata =
                                     { ScriptCache.Default with
                                         FilePath = cacheDepsFilePath
+                                        FrameworkReferences =
+                                            match sdkDir with
+                                            | Some _ -> frameworkReferences projOptions
+                                            | None -> []
                                         SourceFiles =
                                             projOptions.SourceFiles |> Seq.except [ ctx.FilePath ] |> Seq.toList
                                     }

@@ -31,6 +31,31 @@ module Countries =
                 "Lists should be equal" |> Expect.equal result [ "UK"; "Poland"; "France" ]
             }
 
+            testAsync "Should reference the whole framework" {
+                let script =
+                    """
+namespace Test.Script
+
+open System.Net.Http
+open System.Text.Json
+open System.Text.RegularExpressions
+
+module Framework =
+  let json = JsonSerializer.Serialize {| a = 1 |}
+  let isMatch = Regex("^a").IsMatch "abc"
+  let httpClientName = typeof<HttpClient>.Name
+  let result = $"{json} {isMatch} {httpClientName}"
+"""
+
+                let! result =
+                    Common.invoke
+                    <| fun () ->
+                        Inline script
+                        |> CompilerHost.getMember Common.options (Member<string>.Path "Test.Script.Framework.result")
+
+                "Result should match" |> Expect.equal result """{"a":1} True HttpClient"""
+            }
+
             testAsync "Should be able to invoke function value" {
                 let script =
                     """

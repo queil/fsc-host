@@ -214,7 +214,7 @@ type PaketDependencyManager(outputDirectory: string option, useResultsCache: boo
                 let deps =
                     let sources = [ PackageSources.DefaultNuGetV3Source ]
                     let additionalLines = [ "storage: none"; $"framework: {tfm}"; "" ]
-                    Dependencies.Init(workDir, sources, additionalLines, (fun () -> ()))
+                    Dependencies.Init(workDir, sources, additionalLines)
                     Dependencies.Locate workDir
 
                 let preProcessGithub (line: string) =
